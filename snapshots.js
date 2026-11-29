@@ -17,3 +17,13 @@ const accounts = [
   {name:'Facebook',handle:'Sch2wreck',date:'2026-11-29',color:'#486ca5',posts:[['Kazu run',139],['CaseOh link',0]],metrics:'Kazu · 113 viewers, 4s average watch, 0 shares',source:'https://www.facebook.com/reel/1133739506177251/'},
   {name:'X',handle:'@sch2wreck',date:'2026-11-29',color:'#555b64',headline:'36 impressions · 2 posts',posts:[['Kazu run (video views)',13]],metrics:'Kazu · 32 impressions, 3 engagements, 13 video views and 9 unique video viewers. CaseOh link · 4 impressions and 0 engagements.',source:'https://x.com/sch2wreck/status/2126544832311300551'}
 ];
+
+const accountDirectory = [
+  {id:'TikTok', name:'TikTok', handle:'@sch2wreck', url:'https://www.tiktok.com/@sch2wreck', snapshot:accounts[0]},
+  {id:'Instagram', name:'Instagram', handle:'@sch2wreck', url:'https://www.instagram.com/sch2wreck/', snapshot:accounts[1]},
+  {id:'Facebook', name:'Facebook', handle:'Sch2wreck', url:'https://www.facebook.com/1522108234312690', snapshot:accounts[4]},
+  {id:'YouTube main', name:'YouTube Main', handle:'@sch2wreck', url:'https://www.youtube.com/@sch2wreck', snapshot:accounts[3]},
+  {id:'YouTube Gaming', name:'YouTube Gaming', handle:'@sch2wreckgaming', url:'https://www.youtube.com/@sch2wreckgaming', snapshot:accounts[2]},
+  {id:'X', name:'X', handle:'@sch2wreck', url:'https://x.com/sch2wreck', unit:'impressions'},
+  {id:'Pewterschmith', name:'Pewterschmith'}
+];

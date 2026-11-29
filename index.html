@@ -1,12 +1,101 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="avatar.jpg"><meta name="theme-color" content="#181b1c"><title>SCH2WRECK · Studio desk</title><link rel="stylesheet" href="style.css"><script defer src="snapshots.js"></script><script defer src="desk.js"></script><script defer src="tracking.js"></script></head>
-<body><header><div class="brand"><img src="avatar.jpg" alt=""><b>SCH2WRECK</b><span>Studio desk</span></div><nav aria-label="Main"><a href="#overview">Overview</a><a href="#research">Research</a><a href="#workflow">Workflow</a></nav></header>
-<main><section id="overview"><div class="heading"><div><h1>Views overview</h1></div></div><div id="tracking"><p id="sync-state" role="status">Loading verified readings…</p><div id="current"></div></div><details id="archive"><summary>Saved performance snapshots</summary><div class="heading"><label>Campaign snapshot <select id="date"></select></label></div>
-<div class="scoreboard"><div class="cards" id="kpis"></div><img class="billboard" src="assets/roadside.jpg" alt="SCH2WRECK roadside billboard: The internet, off-script." width="1100" height="366"></div>
-<div class="split"><article><h2>Campaign views by platform</h2><p id="campaign-source"></p><div id="bars"></div><a href="https://contentrewards.com/c/analytics">Open campaign analytics ↗</a></article><article><h2>Submission queue</h2><p>Across joined campaigns</p><dl id="status"></dl><a href="https://contentrewards.com/c/submissions">View submissions ↗</a></article></div>
-<article><h2>Platform accounts</h2><p>Open an account for post views and engagement.</p><div id="accounts"></div><p class="note">Sample total sums distinct measured posts per destination. The six accounts have different coverage. X post impressions and undivided Meta crosspost figures are excluded. Campaign and native views can overlap.</p></article>
-<article><h2>Campaign history</h2><p>Daily snapshots in Philippine time. K indicates a rounded source total. Nov 29 uses the sum of displayed submission counts.</p><div class="table" role="region" aria-label="Campaign history" tabindex="0"><table><thead><tr><th>Date</th><th>Tracked views</th><th>Submissions</th><th>Approved</th><th>Earned</th></tr></thead><tbody id="history"></tbody></table></div></article></details></section>
-<section id="research" hidden><h1>What to test next</h1><div class="studies">
-<article><small>YouTube Gaming</small><h2>Show the near-fail first</h2><p>The Foltyn jet reached 1,425 views. The fence had 7 at the Nov 29 check. Their ages differ.</p><h3>Next test</h3><p>Open the next eligible cut on a visible reversal. Compare stayed-to-watch, engaged views and subscribers gained at day seven.</p><a href="https://studio.youtube.com/">YouTube Studio ↗</a></article>
-<article><small>Facebook and X</small><h2>Native video versus link posts</h2><p>The Kazu Facebook Reel had 139 views and four seconds of average watch time. The CaseOh link had zero views at its recorded check.</p><h3>Next test</h3><p>Compare cleared native clips at the same age on each account. Track Facebook watch time and shares, and X impressions and replies. Different moments can influence the result.</p><a href="https://www.facebook.com/reel/1133739506177251/">Kazu Reel ↗</a></article>
-<article><small>Campaigns</small><h2>Find the first qualifying clip</h2><p>All 24 submissions were pending on Nov 29. The Foltyn jet attracted viewers but missed the submission window.</p><h3>Next check</h3><p>Match each live URL to its receipt, read the current brief, then check per-clip views and engagement against its thresholds.</p><a href="https://contentrewards.com/c/submissions">Submission evidence ↗</a></article></div><article><h2>Source notes</h2><p>Observations come from the production log and native platform checks. Small samples and unmatched post ages make these experiments directional.</p></article></section>
-<section id="workflow" hidden><h1>Publishing workflow</h1><p>Daily target slots · 8 AM, 1 PM and 8 PM Manila</p><div class="flow"><article><h2>Scout &amp; clear</h2><p>Find a fresh moment. Check source rights, eligible accounts, budget and platform rules. Check the queue for duplicates.</p></article><div class="arrow">↓</div><div class="split"><article><small>Campaign</small><h2>Check the brief</h2><p>Record tags, disclosures and thresholds. Get draft approval first when required.</p></article><article><small>Organic fallback</small><h2>Check reuse permission</h2><p>Choose a distinct moment cleared for the destination. Keep creator credit and monetization conditions.</p></article></div><div class="arrow">↓</div><article><h2>Edit &amp; publish</h2><p>Use original audio, clean subtitles and a 9:16 frame. Watch the payoff and verify the destination, public status, time and permalink.</p></article><div class="arrow">↓</div><div class="split"><article><small>Campaign</small><h2>Capture the receipt</h2><p>Submit immediately after publication. Recheck at +5 and +15 minutes. Alert at +20 if missing, ahead of the standard 30-minute deadline.</p></article><article><small>All posts</small><h2>Measure &amp; compare</h2><p>Capture native results at one hour, 24 hours and seven days. Log moderation holds. Report approved earnings and pending submissions separately at midnight PH.</p></article></div></div></section></main><footer>SCH2WRECK · Studio desk <span>Philippine time</span></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <title>SCH2WRECK Studio Desk</title>
+  <link rel="icon" href="avatar.jpg">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="snapshots.js?v=2"></script>
+  <script defer src="desk.js?v=2"></script>
+  <script defer src="tracking.js?v=2"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="#overview"><img src="avatar.jpg" alt="" width="36" height="36"><span>SCH2WRECK<small>Studio Desk</small></span></a>
+      <nav aria-label="Dashboard">
+        <a href="#overview">Overview</a>
+        <a href="#posts">Posts</a>
+        <a href="#campaigns">Campaigns</a>
+        <a href="#research">Research</a>
+        <a href="#workflow">Workflow</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap" id="main" tabindex="-1">
+    <section id="overview">
+      <div class="page-heading">
+        <h1>Performance</h1>
+        <p id="sync-state" class="meta" role="status">Loading latest readings…</p>
+      </div>
+      <div id="current"></div>
+    </section>
+    <section id="posts" hidden>
+      <div class="page-heading">
+        <h1>Posts</h1>
+        <label>Account <select id="post-source"><option value="">All accounts</option></select></label>
+      </div>
+      <div id="release-list" class="post-list"></div>
+    </section>
+    <section id="campaigns" hidden>
+      <div class="page-heading">
+        <h1>Campaigns</h1>
+        <div class="page-links">
+          <a href="https://contentrewards.com/c/analytics">Analytics ↗</a>
+          <a href="https://contentrewards.com/c/submissions">Submissions ↗</a>
+        </div>
+      </div>
+      <div id="campaign-current"></div>
+      <div class="section-heading">
+        <h2>Saved snapshots</h2>
+        <label>Snapshot <select id="date"></select></label>
+      </div>
+      <div class="panel-grid campaign-grid">
+        <section class="panel">
+          <h3>Campaign views by date</h3>
+          <p class="meta">Cumulative snapshots, Philippine time</p>
+          <div id="campaign-chart"></div>
+        </section>
+        <section class="panel">
+          <h3>Selected snapshot</h3>
+          <div class="snapshot-stats" id="kpis"></div>
+          <div id="bars"></div>
+          <p id="campaign-source" class="meta"></p>
+        </section>
+      </div>
+      <details class="panel compact disclosure">
+        <summary>Snapshot history</summary>
+        <div class="table-wrap" role="region" aria-label="Campaign snapshot history" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Date</th><th scope="col">Views</th><th scope="col">Submissions</th><th scope="col">Approved</th><th scope="col">Earned</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+    <section id="research" hidden>
+      <div class="page-heading"><h1>Research</h1></div>
+      <div class="editorial">
+        <article><p class="meta">YouTube Gaming</p><h2>Open on the near-fail</h2><p>The Foltyn jet had 1,425 views and the fence had 7 at the Nov 29 check. Compare the next openings at day seven using stayed-to-watch, engaged views and subscribers gained.</p><a href="https://studio.youtube.com/">YouTube Studio ↗</a></article>
+        <article><p class="meta">Facebook and X</p><h2>Compare native posts and links</h2><p>The Kazu Facebook Reel had 139 views at one check. The CaseOh link had zero. Match post age and compare Facebook shares and watch time, or X impressions and replies.</p><a href="https://www.facebook.com/reel/1133739506177251/">Kazu Reel ↗</a></article>
+        <article><p class="meta">Campaigns</p><h2>Check eligibility before posting</h2><p>The Foltyn jet drew viewers but missed the submission window. Check each brief, threshold and receipt against the matching public post.</p><a href="https://contentrewards.com/c/submissions">Submission evidence ↗</a></article>
+      </div>
+      <p class="meta">Nov 29 notes. Small samples and different post ages.</p>
+    </section>
+    <section id="workflow" hidden>
+      <div class="page-heading"><h1>Workflow</h1><p class="meta">Target slots · 8 AM, 1 PM, 8 PM Manila</p></div>
+      <ol class="editorial steps">
+        <li><h2>Scout and clear</h2><p>Find a fresh moment. Check rights, eligible accounts, budget and duplicates.</p></li>
+        <li><h2>Check the brief</h2><p>Confirm campaign tags, disclosures, thresholds and any draft approval. For organic posts, confirm reuse permission and credit.</p></li>
+        <li><h2>Publish and share</h2><p>Verify the account, public status, time and link. Share fresh Facebook and Instagram posts to Story. Share relevant organic posts in groups that allow it.</p></li>
+        <li><h2>Capture campaign receipts</h2><p>Submit immediately. Recheck at 5 and 15 minutes, and flag a missing receipt at 20 minutes before the standard 30-minute deadline.</p></li>
+        <li><h2>Measure</h2><p>Record native metrics at 1 hour, 24 hours and 7 days. Compare posts at the same age. Log moderation holds, pending submissions and approved earnings.</p></li>
+      </ol>
+    </section>
+  </main>
+  <footer class="wrap">SCH2WRECK Studio Desk <span>Manila time</span></footer>
+</body>
+</html>

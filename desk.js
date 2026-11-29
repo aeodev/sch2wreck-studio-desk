@@ -1,46 +1,102 @@
 'use strict';
+
 const byId = id => document.getElementById(id);
 const number = value => value == null ? '—' : value.toLocaleString('en-US');
-const day = date => new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
-const sum = account => account.posts.reduce((total,post) => total + post[1],0);
-const nativeTotal = accounts.reduce((total,account) => total + sum(account),0);
-const campaignLabel = row => row.reconciled ? number(row.views) : (row.views / 1000).toFixed(1)+'K';
-const dateSelect = byId('date');
-for (const entry of [...campaignHistory].reverse()) dateSelect.add(new Option(day(entry.date),entry.date));
-function platformIcon(name) {
-  return '<img class="platform-icon" width="24" height="24" alt="" src="assets/'+name.toLowerCase()+'.png">';
+const dollars = value => value == null ? '—' : new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'}).format(value);
+const dateFormat = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+const shortDate = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', timeZone:'UTC'});
+const clock = new Intl.DateTimeFormat('en-PH', {dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Manila'});
+const asDate = date => new Date(date + 'T00:00:00Z');
+const day = date => dateFormat.format(asDate(date));
+const time = stamp => clock.format(new Date(stamp));
+const campaignLabel = row => row.reconciled ? number(row.views) : '≈' + (row.views / 1000).toFixed(1) + 'K';
+const routes = {overview:'Performance', posts:'Posts', campaigns:'Campaigns', research:'Research', workflow:'Workflow'};
+
+function tag(type, text, className) {
+  const node = document.createElement(type);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
 }
+
+function externalLink(text, url) {
+  const link = tag('a', text);
+  if (url && new URL(url).protocol === 'https:') link.href = url;
+  return link;
+}
+
+function stat(label, value, note) {
+  const item = tag('div', undefined, 'stat');
+  item.append(tag('span', label), tag('strong', value));
+  if (note) item.append(tag('small', note));
+  return item;
+}
+
+// The labels and values remain readable without the decorative bars.
+function barChart(rows) {
+  const chart = tag('ul', undefined, 'chart');
+  chart.setAttribute('role', 'list');
+  const max = Math.max(1, ...rows.map(row => row.value));
+  for (const row of rows) {
+    const item = tag('li');
+    const track = tag('span', undefined, 'chart-track');
+    const bar = tag('span', undefined, 'chart-bar');
+    track.setAttribute('aria-hidden', 'true');
+    bar.style.width = row.value / max * 100 + '%';
+    track.append(bar);
+    item.append(tag('span', row.label, 'chart-label'), track, tag('strong', row.display ?? number(row.value)));
+    chart.append(item);
+  }
+  return chart;
+}
+
+const dateSelect = byId('date');
+for (const row of [...campaignHistory].reverse()) dateSelect.add(new Option(day(row.date), row.date));
+
 function showSnapshot() {
   const entry = campaignHistory.find(row => row.date === dateSelect.value);
-  const metrics = [
-    ['Campaign views',campaignLabel(entry),(entry.reconciled?'Reported submission rows · ':'Rounded by source · ')+day(entry.date)],
-    ['Native views observed',number(nativeTotal),'Latest post sample · '+day(accounts.map(a=>a.date).sort().at(-1))],
-    ['Campaign earnings','$'+entry.earned.toFixed(2),'Verified by Content Rewards']
-  ];
-  byId('kpis').innerHTML=metrics.map(([label,value,note])=>'<div class="card"><span>'+label+'</span><strong>'+value+'</strong><p>'+note+'</p></div>').join('');
+  if (!entry) return;
+  byId('kpis').replaceChildren(
+    stat('Views', campaignLabel(entry)), stat('Submissions', number(entry.submitted)),
+    stat('Approved', number(entry.approved)), stat('Earned', dollars(entry.earned))
+  );
+  const rows = breakdowns[entry.date];
+  byId('bars').replaceChildren(rows
+    ? barChart(rows.map(([label, value, clips]) => ({
+        label, value, display: number(value) + ' · ' + clips + ' clips'
+      })))
+    : tag('p', 'No platform breakdown saved', 'meta'));
   byId('campaign-source').textContent = entry.reconciled
-    ? 'Nov 29 · 24 submissions. Five YouTube rows had no displayed count. Analytics displayed 4.2K overall and 39 for YouTube; the submission rows displayed 43 for YouTube.'
-    : 'Last 30 days · Content Rewards Analytics';
-  const rows=breakdowns[entry.date];
-  byId('bars').innerHTML=rows ? rows.map(([name,views,clips])=>'<div class="bar"><div><b>'+platformIcon(name)+name+'</b><span>'+clips+' clips · '+(!entry.reconciled && views>=1000 ? (views/1000).toFixed(1)+'K' : number(views))+'</span></div><progress aria-label="'+name+' campaign views" value="'+views+'" max="'+entry.views+'"></progress></div>').join('') : '<p>No platform breakdown saved for this date.</p>';
-  byId('status').innerHTML=['submitted','pending','approved','rejected'].map(key=>'<div><dt>'+key+'</dt><dd>'+number(entry[key])+'</dd></div>').join('');
+    ? 'Sum of displayed submission counts. Five YouTube rows had no count.'
+    : 'Content Rewards Analytics, last 30 days. Larger totals may be rounded.';
 }
-dateSelect.addEventListener('change',showSnapshot);
+
+dateSelect.addEventListener('change', showSnapshot);
 showSnapshot();
-byId('history').innerHTML=[...campaignHistory].reverse().map(r=>'<tr><th scope="row">'+day(r.date)+'</th><td>'+campaignLabel(r)+'</td><td>'+r.submitted+'</td><td>'+r.approved+'</td><td>$'+r.earned.toFixed(2)+'</td></tr>').join('');
-for(const account of accounts){
-  const detail=document.createElement('details');
-  const posts=account.posts.map(([title,views])=>'<li>'+title+' <b>'+number(views)+'</b></li>').join('');
-  detail.innerHTML='<summary>'+platformIcon(account.name)+'<b>'+account.name+'</b><span>'+account.handle+'</span><strong>'+(account.headline || (posts ? number(sum(account))+' views' : '—'))+'</strong></summary><div class="detail"><small>'+day(account.date)+(account.audience?' · '+account.audience:'')+'</small><ul>'+posts+'</ul><p>'+account.metrics+'</p><a href="'+account.source+'">Open platform ↗</a></div>';
-  byId('accounts').append(detail);
+byId('campaign-chart').replaceChildren(barChart(campaignHistory.map(row => ({
+  label: shortDate.format(asDate(row.date)), value: row.views, display: campaignLabel(row)
+}))));
+for (const row of [...campaignHistory].reverse()) {
+  const line = tag('tr');
+  const title = tag('th', day(row.date));
+  title.scope = 'row';
+  line.append(title, ...[campaignLabel(row), number(row.submitted), number(row.approved), dollars(row.earned)].map(value => tag('td', value)));
+  byId('history').append(line);
 }
-function route(){
-  const selected=['overview','research','workflow'].includes(location.hash.slice(1))?location.hash.slice(1):'overview';
-  for(const section of document.querySelectorAll('main > section')) section.hidden=section.id!==selected;
-  for(const link of document.querySelectorAll('nav a')){
-    if(link.hash==='#'+selected) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+
+function route() {
+  const hash = location.hash.slice(1);
+  const selected = Object.hasOwn(routes, hash) ? hash : 'overview';
+  for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== selected;
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + selected) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   }
-  document.title='SCH2WRECK · '+selected[0].toUpperCase()+selected.slice(1);
+  document.title = 'SCH2WRECK · ' + routes[selected];
 }
-window.addEventListener('hashchange',route);
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  byId('main').focus();
+});
+window.addEventListener('hashchange', route);
 route();
