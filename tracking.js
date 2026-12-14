@@ -3,6 +3,7 @@
   const root = byId('current');
   const status = byId('sync-state');
   const postFilter = byId('post-source');
+  const range = byId('performance-range');
   const empty = {readings:[], attempts:[], releases:[], checkpoints:[]};
   const nonPostScopes = /^(channel|profile|page|studio|account|rolling\b|last \d+\b|all\b)/i;
   const titles = new Map([
@@ -16,6 +17,44 @@
 
   for (const account of accountDirectory) postFilter.add(new Option(account.name, account.id));
   postFilter.addEventListener('change', () => renderPosts(currentData));
+  range.addEventListener('change', () => renderOverview(currentData));
+
+  function checkpointMetrics(checkpoint) {
+    return typeof checkpoint.metrics === 'string' ? JSON.parse(checkpoint.metrics) : checkpoint.metrics;
+  }
+
+  function recentPosts(data, start, end) {
+    const releases = new Map(data.releases
+      .filter(row => row.visibility.toLowerCase() === 'public')
+      .map(row => [row.url, row]));
+    const readings = new Map();
+    for (const point of data.checkpoints) {
+      const release = releases.get(point.url);
+      const at = Date.parse(point.at);
+      if (!release || !(at >= start && at <= end && at >= Date.parse(release.live))) continue;
+      const metric = release.source === 'X' ? 'impressions' : 'views';
+      const metrics = Object.fromEntries(Object.entries(checkpointMetrics(point))
+        .map(([key, value]) => [key.toLowerCase(), value]));
+      const counter = metrics[metric] == null && metric === 'views' ? 'public feed views' : metric;
+      const value = metrics[counter];
+      if (!Number.isFinite(value) || value < 0) continue;
+      if (!readings.has(point.url)) readings.set(point.url, []);
+      readings.get(point.url).push({at, counter, value});
+    }
+    const byAccount = new Map();
+    for (const [url, points] of readings) {
+      const release = releases.get(url);
+      points.sort((a, b) => a.at - b.at);
+      const latest = points.at(-1);
+      const first = points.find(point => point.counter === latest.counter);
+      const baseline = Date.parse(release.live) >= start ? 0
+        : first.at < latest.at ? first.value : null;
+      if (baseline == null || latest.value < baseline) continue;
+      if (!byAccount.has(release.source)) byAccount.set(release.source, []);
+      byAccount.get(release.source).push({label: release.title, value: latest.value - baseline});
+    }
+    return byAccount;
+  }
 
   function summarize(account, data) {
     const readings = data.readings.filter(row => row.source === account.id);
@@ -100,25 +139,38 @@
 
   function renderOverview(data) {
     const opened = new Set([...root.querySelectorAll('details[open]')].map(item => item.dataset.account));
-    const rows = accountDirectory.map(account => summarize(account, data));
+    const selectedRange = range.querySelector('input:checked');
+    const hours = Number(selectedRange.value);
+    const end = Date.now();
+    const recent = hours ? recentPosts(data, end - hours * 3600000, end) : null;
+    const rows = accountDirectory.map(account => {
+      const row = summarize(account, data);
+      if (!recent) return row;
+      const posts = (recent.get(account.id) ?? []).sort((a,b) => b.value - a.value);
+      return {...row, posts, value: posts.length ? posts.reduce((sum, post) => sum + post.value, 0) : null};
+    });
     const views = rows.filter(row => row.unit === 'views' && row.value != null).sort((a,b) => b.value - a.value);
     const impressions = rows.find(row => row.id === 'X');
     const postCount = views.reduce((sum,row) => sum + row.posts.length, 0);
     const totals = tag('div', undefined, 'overview-stats');
     totals.append(
-      stat('Sampled post views', views.length ? number(views.reduce((sum,row) => sum + row.value, 0)) : '—', postCount + ' measured posts'),
+      stat(hours ? 'Observed views gained' : 'Sampled post views', views.length ? number(views.reduce((sum,row) => sum + row.value, 0)) : '—', postCount + ' measured posts'),
       stat('X impressions', number(impressions.value), impressions.posts.length ? impressions.posts.length + ' measured posts' : 'No reading saved'),
       stat('Accounts', number(rows.length), rows.filter(row => row.value != null).length + ' with post data')
     );
 
     const grid = tag('div', undefined, 'panel-grid overview-grid');
     const chart = tag('section', undefined, 'panel views-panel');
-    chart.append(tag('h2', 'Views by account'), tag('p', 'Lifetime views on sampled posts', 'meta'));
+    chart.append(tag('h2', 'Views by account'), tag('p', hours
+      ? selectedRange.labels[0].textContent.trim() + ' · recorded post measurements'
+      : 'Lifetime views on sampled posts', 'meta'));
     if (views.length) chart.append(barChart(views.map(row => ({
       label: row.name, value: row.value, display: number(row.value)
     }))));
-    else chart.append(tag('p', 'No post views recorded', 'meta'));
-    chart.append(tag('p', 'Counts cover different numbers of posts on each account.', 'chart-note'));
+    else chart.append(tag('p', hours ? 'No usable measurements in this time frame' : 'No post views recorded', 'meta'));
+    chart.append(tag('p', hours
+      ? 'New posts use their latest saved count. Older posts need two comparable readings in the time frame. Some accounts or hours may have no data.'
+      : 'Counts cover different numbers of posts on each account.', 'chart-note'));
     grid.append(chart, accountPanel(rows, opened));
     root.replaceChildren(totals, grid);
   }
@@ -170,7 +222,7 @@
         detail.append(tag('summary', 'Post checkpoints'));
         for (const point of measurements.sort((a,b) => a.age - b.age)) {
           const list = tag('dl', undefined, 'checkpoint-grid');
-          const metrics = typeof point.metrics === 'string' ? JSON.parse(point.metrics) : point.metrics;
+          const metrics = checkpointMetrics(point);
           for (const [metric, value] of Object.entries(metrics)) {
             const entry = tag('div');
             entry.append(tag('dt', metric.replaceAll('_',' ')), tag('dd', number(value)));
@@ -202,6 +254,8 @@
       if (body !== lastBody) {
         render(JSON.parse(body));
         lastBody = body;
+      } else if (range.querySelector('input:checked').value !== '0' && !root.contains(document.activeElement)) {
+        renderOverview(currentData);
       }
       const checked = currentData.attempts.map(row => row.at).sort().at(-1);
       status.textContent = checked ? 'Latest source check · ' + time(checked) : 'Saved readings';

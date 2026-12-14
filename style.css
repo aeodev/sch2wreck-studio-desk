@@ -40,6 +40,10 @@ a { color: var(--accent); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .meta, .chart-note, .post-status { color: var(--muted); font-size: .8125rem; font-weight: 400; }
 .page-heading .meta { margin-block: 4px; }
+.performance-range { display: flex; flex-wrap: wrap; gap: 0 1rem; min-inline-size: 0; border: 0; padding: 0; margin: 0 0 12px; }
+.performance-range legend { font-weight: 600; }
+.performance-range label { display: inline-flex; align-items: center; gap: .4rem; min-height: 48px; cursor: pointer; }
+.performance-range input { margin: 0; accent-color: var(--ink); }
 .overview-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(144px, 100%), 1fr)); border-block: 1px solid var(--line); margin-bottom: 24px; background: var(--surface); }
 .stat { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; }
 .stat + .stat { border-inline-start: 1px solid var(--line); }
