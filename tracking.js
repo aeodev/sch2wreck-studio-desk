@@ -5,11 +5,6 @@
   const postFilter = byId('post-source');
   const range = byId('performance-range');
   const empty = {readings:[], attempts:[], releases:[], checkpoints:[]};
-  const nonPostScopes = /^(channel|profile|page|studio|account|rolling\b|last \d+\b|all\b)/i;
-  const titles = new Map([
-    ['Instagram:Boeshi fence', 'Boeshi at the fence'],
-    ['YouTube Gaming:Foltyn engine', 'Foltyn’s engine']
-  ]);
   const checkpointLabel = {1:'1 hour', 24:'24 hours', 168:'7 days'};
   let currentData = empty;
   let lastBody = '';
@@ -56,32 +51,6 @@
     return byAccount;
   }
 
-  function summarize(account, data) {
-    const readings = data.readings.filter(row => row.source === account.id);
-    const attempt = data.attempts.find(row => row.source === account.id);
-    const points = new Map((account.snapshot?.posts ?? []).map(([label, value]) => [label, {label, value}]));
-    const unit = account.unit ?? 'views';
-    for (const row of readings) {
-      const matches = unit === 'impressions'
-        ? ['Impressions', 'Post views'].includes(row.metric)
-        : row.metric === 'Views';
-      if (!matches || nonPostScopes.test(row.scope) || /\b(crosspost|combined)\b/i.test(row.scope)) continue;
-      const scope = row.scope.replace(/ Short$/, '');
-      const label = titles.get(account.id + ':' + scope) ?? scope;
-      const previous = points.get(label);
-      if (previous?.at && (previous.at > row.at || (previous.at === row.at && previous.metric === 'Impressions'))) continue;
-      const baseline = account.snapshot?.date;
-      if (previous && !previous.at && baseline &&
-          Date.parse(row.at) < Date.parse(baseline + 'T00:00:00+08:00')) continue;
-      points.set(label, {...row, label});
-    }
-    const posts = [...points.values()].sort((a,b) => b.value - a.value);
-    return {
-      ...account, readings, attempt, unit, posts,
-      value: posts.length ? posts.reduce((sum, post) => sum + post.value, 0) : null
-    };
-  }
-
   function accountPanel(rows, opened) {
     const panel = tag('section', undefined, 'panel accounts-panel');
     panel.append(tag('h2', 'Accounts'), tag('p', 'Open an account for post and profile metrics', 'meta'));
@@ -92,11 +61,14 @@
       const summary = tag('summary');
       const name = tag('span', undefined, 'account-name');
       name.append(tag('b', row.name));
-      if (row.handle) name.append(tag('small', row.handle));
-      summary.append(name, tag('strong', row.value == null ? 'No data' : number(row.value) + ' ' + row.unit));
+      if (row.coverage) name.append(tag('small', row.coverage));
+      if (!row.coverage && row.handle) name.append(tag('small', row.handle));
+      summary.append(name, tag('strong', row.value == null ? 'No data' : row.display + ' ' + row.unit));
       detail.append(summary);
       const content = tag('div', undefined, 'account-content');
-      if (row.attempt) {
+      if (row.report) {
+        content.append(tag('p', 'Included in total · ' + row.coverage + ' · measured ' + time(row.report.at), 'meta'));
+      } else if (row.attempt) {
         const state = {checked:'Checked', partial:'Partial check', failed:'Check failed'}[row.attempt.state];
         content.append(tag('p', state + ' · ' + time(row.attempt.at), 'meta'));
       } else if (row.snapshot) {
@@ -143,18 +115,32 @@
     const hours = Number(selectedRange.value);
     const end = Date.now();
     const recent = hours ? recentPosts(data, end - hours * 3600000, end) : null;
-    const rows = accountDirectory.map(account => {
-      const row = summarize(account, data);
-      if (!recent) return row;
-      const posts = (recent.get(account.id) ?? []).sort((a,b) => b.value - a.value);
-      return {...row, posts, value: posts.length ? posts.reduce((sum, post) => sum + post.value, 0) : null};
+    const reports = launchViews(data.readings);
+    const rows = accountDirectory.filter(account => account.id !== 'Pewterschmith').map(account => {
+      const report = recent ? null : reports.get(account.id);
+      const posts = (recent?.get(account.id) ?? []).sort((a,b) => b.value - a.value);
+      const value = posts.length ? posts.reduce((sum, post) => sum + post.value, 0) : report?.value ?? null;
+      const coverage = report && [report.through && (report.note?.includes('cutoff unknown') ? 'Checked ' : 'Through ') + day(report.through), report.note].filter(Boolean).join(' · ');
+      return {...account, report, coverage, posts, value,
+        unit: recent ? account.unit ?? 'views' : 'views',
+        display: (report?.rounded ? '≈' : '') + number(value),
+        readings:data.readings.filter(r => r.source === account.id),
+        attempt:data.attempts.find(r => r.source === account.id)};
     });
     const views = rows.filter(row => row.unit === 'views' && row.value != null).sort((a,b) => b.value - a.value);
     const impressions = rows.find(row => row.id === 'X');
     const postCount = views.reduce((sum,row) => sum + row.posts.length, 0);
     const totals = tag('div', undefined, 'overview-stats');
-    totals.append(
-      stat(hours ? 'Observed views gained' : 'Sampled post views', views.length ? number(views.reduce((sum,row) => sum + row.value, 0)) : '—', postCount + ' measured posts'),
+    const total = views.length ? number(views.reduce((sum,row) => sum + row.value, 0)) : '—';
+    if (!hours) {
+      const oldest = Math.min(...views.map(r => r.report.at));
+      totals.append(
+        stat('Estimated views', views.some(r => r.report.rounded) ? '≈' + total : total, 'Partial coverage · since Nov 25, 2026'),
+        stat('Accounts included', views.length + ' / ' + rows.length, 'Each account counted once'),
+        stat('Oldest account check', views.length ? day(new Date(oldest + 8 * 3600000).toISOString().slice(0,10)) : '—', 'Check account cutoffs below')
+      );
+    } else totals.append(
+      stat('Observed views gained', total, postCount + ' measured posts'),
       stat('X impressions', number(impressions.value), impressions.posts.length ? impressions.posts.length + ' measured posts' : 'No reading saved'),
       stat('Accounts', number(rows.length), rows.filter(row => row.value != null).length + ' with post data')
     );
@@ -163,14 +149,14 @@
     const chart = tag('section', undefined, 'panel views-panel');
     chart.append(tag('h2', 'Views by account'), tag('p', hours
       ? selectedRange.labels[0].textContent.trim() + ' · recorded post measurements'
-      : 'Lifetime views on sampled posts', 'meta'));
+      : 'Since launch · latest verified report per account', 'meta'));
     if (views.length) chart.append(barChart(views.map(row => ({
-      label: row.name, value: row.value, display: number(row.value)
+      label: row.name, value: row.value, display: row.display
     }))));
-    else chart.append(tag('p', hours ? 'No usable measurements in this time frame' : 'No post views recorded', 'meta'));
+    else chart.append(tag('p', hours ? 'No usable measurements in this time frame' : 'No verified launch totals recorded', 'meta'));
     chart.append(tag('p', hours
       ? 'New posts use their latest saved count. Older posts need two comparable readings in the time frame. Some accounts or hours may have no data.'
-      : 'Counts cover different numbers of posts on each account.', 'chart-note'));
+      : 'Views include repeat plays. Instagram excludes Facebook views. X includes measured video views only. Campaign views are already included. Rolling reports never replace launch totals.', 'chart-note'));
     grid.append(chart, accountPanel(rows, opened));
     root.replaceChildren(totals, grid);
   }
@@ -258,7 +244,7 @@
         renderOverview(currentData);
       }
       const checked = currentData.attempts.map(row => row.at).sort().at(-1);
-      status.textContent = checked ? 'Latest source check · ' + time(checked) : 'Saved readings';
+      status.textContent = checked ? 'Latest activity check · ' + time(checked) : 'Saved readings';
     } catch {
       status.textContent = lastBody ? 'Refresh unavailable · showing last loaded readings' : 'Showing saved readings';
     } finally {

@@ -137,12 +137,17 @@ footer.wrap { border-top: 1px solid var(--line); padding-block: 16px; display: f
   .overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-stats .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
   .overview-stats .stat:nth-child(odd) { border-inline-start: 0; }
-  #current .overview-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #current .overview-stats .stat { border-block-start: 0; }
-  #current .overview-stats .stat + .stat { border-inline-start: 1px solid var(--line); }
   .panel, .post-list, .editorial { padding-inline: 16px; }
   .steps { padding-inline-start: 36px; }
   .stat { padding-inline: 12px; }
   .compact { padding-block: 4px; }
   .chart li { gap: 8px; }
+}
+@media (max-width: 560px) {
+  #current .overview-stats .stat:first-child { grid-column: 1 / -1; }
+  #current .overview-stats .stat + .stat { border-top: 1px solid var(--line); }
+  #current .overview-stats .stat:nth-child(2) { border-inline-start: 0; }
+  #current .overview-stats .stat:nth-child(3) { border-inline-start: 1px solid var(--line); }
+  #current .stat strong { font-size: 1.375rem; }
+  #current .stat:first-child strong { font-size: 2rem; }
 }
